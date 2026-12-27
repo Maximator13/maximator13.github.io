@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Carte Italie de Noël</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Figtree:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1012);--ink:light-dark(#24161a,#f6ebe8);--mute:light-dark(#6b555a,#c3abad);--line:light-dark(#ead9d6,#40292d);--wine:light-dark(#7a1f2f,#5c1623);--rose:light-dark(#f7e4de,#331d21);--acc:light-dark(#7a1f2f,#f3a79c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:130px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif;overflow-x:clip}
+header,main,nav,.how{padding-inline:max(16px,calc(50vw - 480px))}
+header{background:var(--wine);color:#fff;padding-block:28px 24px}
+h1,h2{font-family:Marcellus,Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,7vw,48px)}h2{font-size:28px;padding-top:32px}
+header p{margin:10px 0 18px;max-width:60ch}
+.routes{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.routes a{display:block;background:#fff;color:#4c101c;border-radius:10px;padding:11px 14px;text-decoration:none}
+.routes b,.routes span{display:block}.routes span{font-size:14px;color:#6b4049}
+.how{background:var(--rose);padding-block:16px}.how p{margin:0;max-width:68ch}
+nav{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding-block:10px}
+input[type=search]{width:100%;height:44px;font:inherit;padding:0 14px;border:1px solid var(--mute);border-radius:10px;background:var(--bg);color:inherit}
+.chips{display:flex;gap:8px;overflow-x:auto;margin-top:8px;padding:2px}
+.chips button{flex:none;min-height:44px;padding:0 14px;font:inherit;border:1px solid var(--line);border-radius:22px;background:var(--bg);color:inherit;cursor:pointer}
+.chips [aria-pressed=true]{background:var(--wine);color:#fff;border-color:var(--wine)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}header :focus-visible{outline-color:#fff}
+.when{margin:4px 0 8px;color:var(--mute)}
+ul{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:minmax(0,1fr) 52px;align-items:center;border-top:1px solid var(--line)}
+li a{display:block;padding:12px 8px 12px 0;color:inherit;text-decoration:none}
+li b{display:block;color:var(--acc);font-size:17px}li small{display:block;font-size:14px;color:var(--mute)}
+label{display:grid;place-items:center;height:100%;min-height:52px;cursor:pointer}
+li input{width:24px;height:24px;accent-color:var(--wine)}
+li:has(:checked) a{opacity:.6}
+#none{padding:32px 0}footer{height:48px}
+</style></head><body>
+<header><h1>Italie de Noël, sur la carte</h1>
+<p>Touchez un lieu : il s'ouvre dans Google Maps. Les trajets affichent toutes les étapes d'un coup.</p>
+<div class="routes" id="routes"></div></header>
+<section class="how"><p><b>Pour garder un lieu :</b> dans Google Maps, touchez « Enregistrer », puis choisissez ou créez une liste, par exemple « Italie Noël 2026 ». Revenez ici et cochez la case. <span id="count"></span></p></section>
+<nav aria-label="Filtres"><input type="search" id="q" placeholder="Chercher un lieu" aria-label="Chercher un lieu"><div class="chips" id="chips"></div></nav>
+<main><div id="list"></div><p id="none" hidden>Aucun lieu ne correspond.</p></main><footer></footer>
+<script>
+{
+const D=[["VR", "Parking", "Parking SABA Ex-Arsenale", "Verona, Borgo Trento", "Parcheggio Arsenale, Verona", "2,30 € la 1re heure, 20 à 24 € par jour"],
+["VR", "Restaurant", "Al Gottino", "Viale della Repubblica 17, Verona", "Al Gottino, Viale della Repubblica 17, Verona", "Pizzeria coup de cœur. Ouvre à 18 h 30, réserver"],
+["VR", "Restaurant", "Gemma Pizzeria", "Via Mario Todeschini 19, Verona", "Gemma Pizzeria, Via Mario Todeschini 19, Verona", "Midi et soir, valeur sûre"],
+["VR", "Restaurant", "La Sfarinata", "Via IV Novembre 18, Verona", "La Sfarinata, Via IV Novembre 18, Verona", "Pizza al taglio, 1 à 10 €"],
+["VR", "Restaurant", "Pizzium", "Via IV Novembre 15/A, Verona", "Pizzium, Via IV Novembre 15/A, Verona", "Napolitaine rapide"],
+["VR", "Restaurant", "Ah Però!!!", "Via Todeschini 28, Verona", "Ah Però!!!, Via Todeschini 28, Verona", "Petite adresse DOP"],
+["VR", "Restaurant", "Berbere", "Via Pellicciai, Verona", "Berbere, Via Pellicciai, Verona", "Pizza au poids, sandwiches 5 à 7 €"],
+["VR", "Restaurant", "Osteria a la Carega", "Verona centre", "Osteria a la Carega, Verona", "Menu du midi 16 à 20 €, avant 12 h 30"],
+["VR", "Restaurant", "Antica Trattoria da Bepi", "Verona", "Antica Trattoria da Bepi, Verona", "Menu du midi env. 16 €, avant 12 h 30"],
+["VR", "Restaurant", "Il Vicoletto", "Via Santa Maria in Chiavica 5, Verona", "Il Vicoletto, Via Santa Maria in Chiavica 5, Verona", "Noté 4,8"],
+["VR", "Restaurant", "A Le Petarine", "Verona centre", "A Le Petarine, Verona", "20 à 30 €"],
+["VR", "Restaurant", "Trattoria Al Duomo", "Verona centre", "Trattoria Al Duomo, Verona", "20 à 30 €"],
+["VR", "Restaurant", "Osteria da Morandin", "Verona", "Osteria da Morandin, Verona", "Locale et pas chère"],
+["VR", "Restaurant", "McDonald's Corso Porta Nuova", "Corso Porta Nuova, Verona", "McDonald's, Corso Porta Nuova, Verona", "En dépannage"],
+["VR", "Supermarché", "A&O", "Borgo Trento, Verona", "A&O supermercato, Borgo Trento, Verona", "Le dimanche, souvent le matin seulement"],
+["VR", "Supermarché", "Pam Local", "Via IV Novembre 6/A, Verona", "Pam Local, Via IV Novembre 6/A, Verona", "Jusqu'à 21 h"],
+["VR", "Supermarché", "Eurospar Manin", "Via Daniele Manin 7, Verona", "Eurospar Manin, Via Daniele Manin 7, Verona", "Jusqu'à 20 h"],
+["VR", "Supermarché", "Tuday Conad", "Via Stella 8, Verona", "Tuday Conad, Via Stella 8, Verona", "Jusqu'à 22 h"],
+["VR", "Visite", "Arena de Vérone (Piazza Bra)", "Piazza Bra, Verona", "Arena di Verona", "Env. 12 €, on monte jusqu'en haut des gradins"],
+["VR", "Visite", "Piazza dei Signori", "Verona", "Piazza dei Signori, Verona", "Marché de Noël : dernier jour le 27, 10 h à 18 h"],
+["VR", "Visite", "Piazza delle Erbe", "Verona", "Piazza delle Erbe, Verona", "Place historique"],
+["VR", "Visite", "Torre dei Lamberti", "Piazza Erbe, Verona", "Torre dei Lamberti, Verona", "84 m, vue sur les toits, env. 10 €"],
+["VR", "Visite", "Maison de Juliette", "Via Cappello 23, Verona", "Casa di Giulietta, Verona", "Env. 12 €, réservation en ligne obligatoire même avec la VeronaCard"],
+["VR", "Visite", "Castelvecchio", "Corso Castelvecchio 2, Verona", "Museo di Castelvecchio, Verona", "Musée env. 9 €, pont gratuit"],
+["VR", "Visite", "Ponte Pietra", "Verona", "Ponte Pietra, Verona", "Pont romain"],
+["VR", "Visite", "Castel San Pietro", "Verona", "Castel San Pietro, Verona", "Coucher de soleil, funiculaire env. 2 €"],
+["VR", "Visite", "Théâtre romain", "Verona", "Teatro Romano, Verona", "Inclus dans la VeronaCard"],
+["VR", "Visite", "Duomo de Vérone", "Piazza Duomo, Verona", "Cattedrale di Santa Maria Matricolare, Verona", "Inclus dans la VeronaCard"],
+["VR", "Visite", "Basilique San Zeno", "Piazza San Zeno, Verona", "Basilica di San Zeno Maggiore, Verona", "Env. 4 €, retable de Mantegna"],
+["VR", "Visite", "Giardino Giusti", "Via Giardino Giusti 2, Verona", "Giardino Giusti, Verona", "Jardin Renaissance, env. 12 €"],
+["VR", "Transport", "Gare Verona Porta Nuova", "Verona", "Verona Porta Nuova", "Regionale Veloce vers Venise vers 7 h 50"],
+["VR", "Carburant", "Al Risparmio", "Piazzale Porta Nuova 3, Verona", "Al Risparmio, Piazzale Porta Nuova 3, Verona", "24 h/24, 25 à 35 L le 29"],
+["VR", "Carburant", "Verona Petroli", "Via Preare 48/A, Verona", "Verona Petroli, Via Preare 48/A, Verona", "24 h/24"],
+["GA", "Visite", "Rocca Scaligera (Sirmione)", "Sirmione", "Castello Scaligero, Sirmione", "Pause du 29, env. 8 €"],
+["GA", "Visite", "Grottes de Catulle", "Sirmione", "Grotte di Catullo, Sirmione", "Villa romaine, env. 8 €"],
+["GA", "Visite", "Borghetto sul Mincio", "Valeggio sul Mincio", "Borghetto, Valeggio sul Mincio", "Moulins et pont fortifié, gratuit"],
+["GA", "Visite", "Gardaland Magic Winter", "Castelnuovo del Garda", "Gardaland, Castelnuovo del Garda", "26 au 31 déc., 10 h 30 à 18 h, env. 29 € en ligne"],
+["GA", "Visite", "San Giorgio di Valpolicella", "Sant'Ambrogio di Valpolicella", "San Giorgio di Valpolicella", "Vue sur le lac de Garde, caves d'Amarone autour"],
+["VE", "Transport", "Gare Venezia Santa Lucia", "Venezia", "Venezia Santa Lucia", "Arrivée du train sur le Grand Canal"],
+["VE", "Parking", "Parking Tronchetto", "Tronchetto, Venezia", "Parcheggio Tronchetto, Venezia", "29 € les 24 h, puis People Mover à 1,50 €"],
+["VE", "Parking", "Piazzale Roma", "Venezia", "Piazzale Roma, Venezia", "35 € (garage communal) à 45 €, souvent complet"],
+["VE", "Parking", "Parking gare de Mestre (Delfino / SABA)", "Mestre", "Stazione di Venezia Mestre", "Env. 22 à 24 €, réservables. Repère : gare de Mestre"],
+["VE", "Restaurant", "Arcicchetti Bakaro", "Santa Croce 183/A, Campo dei Tolentini, Venezia", "Arcicchetti Bakaro, Santa Croce 183/A, Campo dei Tolentini, Venezia", "Noté 4,8, 1 à 10 €"],
+["VE", "Restaurant", "Bacareto da Lele", "Campo dei Tolentini, Venezia", "Bacareto da Lele, Campo dei Tolentini, Venezia", "Verre 0,70 à 1,50 €"],
+["VE", "Restaurant", "Angolo del Gusto", "Santa Croce 190/B, Venezia", "Angolo del Gusto, Santa Croce 190/B, Venezia", "Près de la gare, noté 4,9"],
+["VE", "Restaurant", "Antico Forno", "Ruga del Ravano 973, Rialto, Venezia", "Antico Forno, Ruga del Ravano 973, Rialto, Venezia", "Pizza, noté 4,7"],
+["VE", "Restaurant", "Pizzeria Megaone", "Ramo del Fontego dei Tedeschi 5367, Venezia", "Pizzeria Megaone, Ramo del Fontego dei Tedeschi 5367, Venezia", "1 à 10 €"],
+["VE", "Restaurant", "Bacaro Acqua Alta", "Calle de la Laca 3083, Venezia", "Bacaro Acqua Alta, Calle de la Laca 3083, Venezia", "1 à 10 €"],
+["VE", "Restaurant", "Tortuga 2.0", "Dorsoduro 3055/56, Venezia", "Tortuga 2.0, Dorsoduro 3055/56, Venezia", "Pizza, noté 4,9"],
+["VE", "Restaurant", "Cantina Do Mori", "Rialto, Venezia", "Cantina Do Mori, Rialto, Venezia", "Cicchetti"],
+["VE", "Restaurant", "Al Mercà", "Rialto, Venezia", "Al Mercà, Rialto, Venezia", "Cicchetti"],
+["VE", "Restaurant", "Rossopomodoro", "Gare Santa Lucia, Venezia", "Rossopomodoro, Gare Santa Lucia, Venezia", "Plan B à la gare, 11 h à 15 h et 18 h à 22 h"],
+["VE", "Visite", "Pont du Rialto", "Venezia", "Ponte di Rialto, Venezia", "Matin"],
+["VE", "Visite", "Marché du Rialto", "Venezia", "Mercato di Rialto, Venezia", "Le matin"],
+["VE", "Visite", "Basilique Saint-Marc", "Piazza San Marco, Venezia", "Basilica di San Marco, Venezia", "Env. 30 €, réservation en ligne obligatoire"],
+["VE", "Visite", "Palais des Doges", "Piazza San Marco 1, Venezia", "Palazzo Ducale, Venezia", "30 à 35 €"],
+["VE", "Visite", "Gallerie dell'Accademia", "Campo della Carità, Venezia", "Gallerie dell'Accademia, Venezia", "Env. 15 €, le lundi matin seulement"],
+["VE", "Visite", "Pont de l'Accademia", "Venezia", "Ponte dell'Accademia, Venezia", "Après-midi"],
+["VE", "Visite", "Peggy Guggenheim", "Dorsoduro 701, Venezia", "Peggy Guggenheim Collection, Venezia", "Env. 18 €, ouvert le lundi"],
+["VE", "Visite", "Scala Contarini del Bovolo", "San Marco 4303, Venezia", "Scala Contarini del Bovolo, Venezia", "Env. 8 €"],
+["VE", "Visite", "Libreria Acqua Alta", "Calle Lunga Santa Maria Formosa, Venezia", "Libreria Acqua Alta, Venezia", "Gratuit"],
+["VE", "Visite", "Campanile San Giorgio Maggiore", "Isola di San Giorgio, Venezia", "Basilica di San Giorgio Maggiore, Venezia", "Env. 8 € plus vaporetto"],
+["VE", "Visite", "Quais des Zattere", "Dorsoduro, Venezia", "Zattere, Venezia", "Au soleil, gratuit"],
+["VE", "Visite", "Murano", "Venezia", "Murano, Venezia", "En vaporetto, si vous zappez les musées"],
+["VE", "Visite", "Burano", "Venezia", "Burano, Venezia", "45 min de bateau"],
+["RI", "Restaurant", "Stella Pizzeria", "Via G. Mazzini 6, Ventimiglia", "Stella Pizzeria, Via G. Mazzini 6, Ventimiglia", "10 à 20 €, noté 4,7"],
+["RI", "Restaurant", "Pizzeria Romano", "Via Garibaldi 14, Ventimiglia", "Pizzeria Romano, Via Garibaldi 14, Ventimiglia", "À emporter, 10 à 20 €, noté 4,9"],
+["RI", "Restaurant", "La Taverna bakery", "Via Sir T. Hanbury 3b, Ventimiglia", "La Taverna bakery, Via Sir T. Hanbury 3b, Ventimiglia", "Focaccia, 1 à 10 €"],
+["RI", "Restaurant", "Da Mimmo", "Passeggiata Trento e Trieste 7, Ventimiglia", "Da Mimmo, Passeggiata Trento e Trieste 7, Ventimiglia", "Bord de mer, 20 à 30 €"],
+["RI", "Supermarché", "EuroSpin", "Corso Limone Piemonte 12, Ventimiglia", "EuroSpin, Corso Limone Piemonte 12, Ventimiglia", "Ferme à 20 h 30"],
+["RI", "Supermarché", "Lidl", "Corso Limone Piemonte 13, Ventimiglia", "Lidl, Corso Limone Piemonte 13, Ventimiglia", "Ferme à 20 h 30"],
+["RI", "Supermarché", "Coop", "Corso Limone Piemonte 9, Ventimiglia", "Coop, Corso Limone Piemonte 9, Ventimiglia", "Ferme à 19 h 30"],
+["RI", "Supermarché", "Carrefour Market", "Via Roma 22 A, Ventimiglia", "Carrefour Market, Via Roma 22 A, Ventimiglia", "Ferme à 22 h"],
+["RI", "Visite", "Ventimiglia Alta (cathédrale)", "Ventimiglia", "Cattedrale di Santa Maria Assunta, Ventimiglia", "Vieille ville, coucher de soleil, gratuit"],
+["RI", "Visite", "Dolceacqua (pont et château des Doria)", "Dolceacqua", "Castello dei Doria, Dolceacqua", "Village gratuit, vin Rossese"],
+["RI", "Visite", "Jardins Hanbury", "Corso Montecarlo 43, Ventimiglia", "Giardini Botanici Hanbury, Ventimiglia", "Env. 9 €, 9 h 30 à 16 h"],
+["RI", "Visite", "Balzi Rossi", "Ventimiglia, frontière", "Museo Preistorico dei Balzi Rossi, Ventimiglia", "Mardi au dimanche"],
+["RI", "Carburant", "Intermarché Hyper Menton", "Route de Sospel, 06500 Menton", "Intermarché Hyper Menton", "Plein le 30, à 3 min de l'A8"],
+["RI", "Visite", "Menton (basilique Saint-Michel)", "Menton", "Basilique Saint-Michel-Archange, Menton", "Vieille ville colorée"],
+["RI", "Visite", "Musée Jean Cocteau", "Menton", "Musée Jean Cocteau, Menton", "Au bord de l'eau"],
+["MC", "Parking", "Parking de la Condamine", "Monaco", "Parking de la Condamine, Monaco", "Env. 15 € la journée, à 2 min du port"],
+["MC", "Parking", "Parking Chemin des Pêcheurs", "Monaco", "Parking des Pêcheurs, Monaco", "Ascenseurs vers le port"],
+["MC", "Marché de Noël", "Village de Noël, Port Hercule", "Quai Albert 1er, Monaco", "Quai Albert Ier, Monaco", "Jusqu'au 3 janvier, dès 11 h, entrée gratuite"],
+["MC", "Restaurant", "Chez Roger", "Marché de la Condamine, Monaco", "Chez Roger, Marché de la Condamine, Monaco", "Socca, noté 4,8. Ferme vers 13 h 30"],
+["MC", "Restaurant", "Marché de la Condamine", "Place d'Armes, Monaco", "Marché de la Condamine, Monaco", "Place d'Armes : socca, barbagiuans, pissaladière"],
+["MC", "Restaurant", "Monte Carlo Bar (MCB)", "1 avenue Prince Pierre, Monaco", "Monte Carlo Bar (MCB), 1 avenue Prince Pierre, Monaco", "Service continu jusqu'à 3 h, 20 à 40 €"],
+["MC", "Restaurant", "La Bionda", "7 rue Suffren Reymond, Monaco", "La Bionda, 7 rue Suffren Reymond, Monaco", "Grillades, 20 à 40 €. Mercredi 12 h à 14 h 30"],
+["MC", "Restaurant", "La Fabrik Crousty", "55 chemin du Val Fleuri", "La Fabrik Crousty, 55 chemin du Val Fleuri", "Noté 4,9. Attention : à Cagnes-sur-Mer, pas à Monaco. Possible sur la route du retour"],
+["MC", "Visite", "Palais princier (relève de la garde)", "Place du Palais, Monaco", "Palais Princier, Monaco", "Relève à 11 h 55, arriver 15 min avant"],
+["MC", "Visite", "Cathédrale de Monaco", "Monaco-Ville", "Cathédrale Notre-Dame-Immaculée, Monaco", "Tombe de Grace Kelly"],
+["MC", "Visite", "Jardins Saint-Martin", "Monaco-Ville", "Jardins Saint-Martin, Monaco", "Gratuit"],
+["MC", "Visite", "Jardin exotique", "62 boulevard du Jardin Exotique, Monaco", "Jardin Exotique, Monaco", "Horaires à vérifier"],
+["MC", "Visite", "Nouveau Musée National, Villa Paloma", "Monaco", "Villa Paloma, Monaco", "Env. 6 €"],
+["MC", "Visite", "Nouveau Musée National, Villa Sauber", "Monaco", "Villa Sauber, Monaco", "Env. 6 €"],
+["MC", "Visite", "Jardin japonais", "Avenue Princesse Grace, Monaco", "Jardin Japonais, Monaco", "Gratuit"],
+["MC", "Visite", "Place du Casino", "Monaco", "Place du Casino, Monaco", "Décorations de Noël"],
+["MC", "Visite", "Èze village", "Èze", "Èze Village, Èze", "15 min, village perché"],
+["MC", "Visite", "Parfumerie Fragonard", "Èze", "Fragonard, Èze", "Visite gratuite"],
+["MC", "Visite", "Villa Ephrussi de Rothschild", "Saint-Jean-Cap-Ferrat", "Villa Ephrussi de Rothschild, Saint-Jean-Cap-Ferrat", "18 €, 12 € jusqu'à 25 ans étudiants"],
+["VR", "Marché de Noël", "Marché de Noël de Vérone", "Piazza Bra, Verona", "Piazza Bra, Verona", "Dernier jour le 27, de 10 h à 18 h"],
+["VE", "Marché de Noël", "Marché de Noël de Mestre", "Piazza Ferretto, Mestre", "Piazza Ferretto, Mestre", "Ouvert le 28, de 10 h à 20 h. Patinoire de 11 h à 20 h"],
+["VE", "Marché de Noël", "Patinoire de Campo San Polo", "San Polo, Venezia", "Campo San Polo, Venezia", "Patinoire de Noël, horaires à vérifier"],
+["VE", "Marché de Noël", "Campo Santo Stefano", "San Marco, Venezia", "Campo Santo Stefano, Venezia", "Marché non confirmé : dates contradictoires, peut-être fini le 26"],
+["VE", "Parking", "Parking San Giuliano", "Parco San Giuliano, Mestre", "San Giuliano parking, Mestre", "12 € la journée, sans réservation. Tram T1 à 1,50 €. Fermé de 2 h à 6 h"],
+["VE", "Parking", "Parking relais Favaro C (terminus du tram)", "Via Triestina, Favaro Veneto", "Monte Celo Favaro", "Gratuit, sans réservation. Repère : arrêt Monte Celo. Tram T1 à 1,50 €"],
+["VE", "Parking", "FS Park Venezia Mestre", "Via Trento, Mestre", "Parcheggio Venezia Mestre FS PARK", "18 € la journée, réservable dans l'appli FS Park. À la gare de Mestre"],
+["VE", "Parking", "Terminal Fusina (parking et bateau)", "Via Moranzani 79, Fusina", "Terminal Fusina", "Parking 10 €, bateau 15 € aller-retour par personne. Dernier retour 19 h 30"]];
+const Z=[['VR','Vérone','26 au 29 décembre'],['VE','Venise','Lundi 28 décembre'],['GA','Lac de Garde et alentours','Sirmione le 29, les autres selon le temps'],['RI','Vintimille et Menton','29 et 30 décembre'],['MC','Monaco et environs','Mercredi 30 décembre']];
+const R=[
+['Vérone à pied','Arena, Piazza Erbe, Juliette, Ponte Pietra, Castel San Pietro','walking',['Arena di Verona','Piazza delle Erbe, Verona','Casa di Giulietta, Verona','Ponte Pietra, Verona','Castel San Pietro, Verona']],
+['Venise à pied','Santa Lucia, Rialto, Saint-Marc, Accademia, retour gare','walking',['Venezia Santa Lucia','Ponte di Rialto, Venezia','Basilica di San Marco, Venezia',"Ponte dell'Accademia, Venezia",'Venezia Santa Lucia']],
+['28 décembre en voiture','Vérone, parking San Giuliano à Mestre, puis tram','driving',['Verona','San Giuliano parking, Mestre']],
+['29 décembre en voiture','Vérone, Sirmione, Vintimille','driving',['Verona','Castello Scaligero, Sirmione','Ventimiglia']],
+['30 décembre en voiture','Vintimille, plein à Menton, parking à Monaco','driving',['Ventimiglia','Intermarché Hyper Menton','Parking de la Condamine, Monaco']]];
+const $=i=>document.getElementById(i),e=encodeURIComponent,h=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const K='carte-italie-ok';let ok={},cat='Tout';try{ok=JSON.parse(localStorage.getItem(K))||{}}catch{}
+$('routes').innerHTML=R.map(([t,s,m,p])=>`<a target="_blank" rel="noopener" href="${h('https://www.google.com/maps/dir/?api=1&travelmode='+m+'&origin='+e(p[0])+'&destination='+e(p.at(-1))+(p.length>2?'&waypoints='+e(p.slice(1,-1).join('|')):''))}"><b>${h(t)}</b><span>${h(s)}</span></a>`).join('');
+const C=['Tout','Marché de Noël','Visite','Restaurant','Supermarché','Parking','Carburant','Transport'];
+$('chips').innerHTML=C.map(c=>`<button type="button" data-c="${c}">${c}</button>`).join('');
+const n=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const count=()=>{$('count').textContent=D.filter(r=>ok[r[0]+r[2]]).length+' sur '+D.length+' cochés.'};
+const draw=()=>{
+ const q=n($('q').value.trim()),f=D.filter(r=>(cat==='Tout'||r[1]===cat)&&n(r.slice(1).join(' ')).includes(q));
+ $('list').innerHTML=Z.map(([z,t,w])=>{const l=f.filter(r=>r[0]===z).sort((a,b)=>C.indexOf(a[1])-C.indexOf(b[1]));
+  return l.length?`<h2>${t}</h2><p class="when">${w}</p><ul>`+l.map(r=>`<li><a target="_blank" rel="noopener" href="${h('https://www.google.com/maps/search/?api=1&query='+e(r[4]))}"><b>${h(r[2])}</b><small>${h(r[1]+' · '+r[3])}</small>${h(r[5])}</a><label><input type="checkbox" data-k="${h(r[0]+r[2])}" aria-label="${h(r[2])} enregistré"${ok[r[0]+r[2]]?' checked':''}></label></li>`).join('')+'</ul>':''}).join('');
+ $('none').hidden=f.length>0;for(const b of $('chips').children)b.setAttribute('aria-pressed',b.dataset.c===cat);count()};
+$('q').addEventListener('input',draw);
+$('chips').addEventListener('click',v=>{const b=v.target.closest('button');if(b){cat=b.dataset.c;draw()}});
+$('list').addEventListener('change',v=>{const k=v.target.dataset.k;if(v.target.checked)ok[k]=1;else delete ok[k];try{localStorage.setItem(K,JSON.stringify(ok))}catch{}count()});
+draw();
+}
+</script></body></html>
